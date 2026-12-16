@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-Security updates to the development toolchain. No functional changes: the compiled node is byte-for-byte identical, and the published package still has no runtime dependencies.
+Security updates to the development toolchain. No functional changes: the published package is unchanged and still has no runtime dependencies.
 
-- Updated `@n8n/node-cli` to 0.59 and `@n8n/eslint-plugin-community-nodes` to 0.42, the current releases for n8n 2.x, and refreshed `package-lock.json` with `npm audit fix`. This clears every critical and high severity `npm audit` advisory in the development dependencies (among them `handlebars`, `axios`, `cross-spawn`, `vite`, `undici`, `ws` and `zod`), taking the total from 47 to 30. The 30 that remain are all moderate and sit in transitive dependencies of n8n's own tooling (`glob`, `minimatch`, `semver`, `uuid`, `css-what`). Patched releases of those packages exist, but the tooling pins versions that exclude them, so `npm audit` reports no fix available until n8n updates its own dependencies.
+- Updated `@n8n/node-cli` to 0.59 and `@n8n/eslint-plugin-community-nodes` to 0.42, clearing all critical and high severity `npm audit` advisories in the development dependencies.
 - The node is now built and tested against `n8n-workflow` 2.50.
 
 ## 1.0.2
