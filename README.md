@@ -103,7 +103,7 @@ Behaviour that will bite you otherwise:
 
 | | |
 |---|---|
-| **n8n** | 2.x. Built and tested against `n8n-workflow` 2.38; requires community node support enabled |
+| **n8n** | 2.x. Built and tested against `n8n-workflow` 2.50; requires community node support enabled |
 | **Node.js** | 22 or newer |
 | **Invisible API** | An organization API key from the [dashboard](https://app.invisibleapi.ai); see [Credentials](#credentials) |
 

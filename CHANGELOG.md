@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Security updates to the development toolchain. No functional changes: the published package is unchanged and still has no runtime dependencies.
+
+- Updated `@n8n/node-cli` to 0.59 and `@n8n/eslint-plugin-community-nodes` to 0.42, clearing all critical and high severity `npm audit` advisories in the development dependencies.
+- The node is now built and tested against `n8n-workflow` 2.50.
+
 ## 1.0.2
 
 Change required by n8n's automated community node review. No functional changes.
