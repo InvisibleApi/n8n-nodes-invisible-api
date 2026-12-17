@@ -1,0 +1,23 @@
+name: npm security audit
+
+# Daily backstop for Dependabot alerts: fails when a high or critical advisory
+# affects a production (non-dev) npm dependency in package-lock.json.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit production npm dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: npm audit (production dependencies, high and critical)
+        run: npm audit --package-lock-only --omit=dev --audit-level=high
