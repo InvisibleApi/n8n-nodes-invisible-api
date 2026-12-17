@@ -5,94 +5,94 @@ name: npm security audit
 # On failure it opens a GitHub issue assigned to ASSIGNEES, and GitHub emails
 # the assignees. The issue is closed automatically once the audit passes again.
 on:
-  schedule:
-    - cron: "23 5 * * *"
-  workflow_dispatch:
+    schedule:
+        - cron: '23 5 * * *'
+    workflow_dispatch:
 
 permissions:
-  contents: read
-  issues: write
+    contents: read
+    issues: write
 
 env:
-  # Comma-separated GitHub usernames to assign (and therefore notify).
-  ASSIGNEES: "OlegVasilevEs"
-  ISSUE_TITLE: "npm audit: high or critical vulnerabilities in production dependencies"
+    # Comma-separated GitHub usernames to assign (and therefore notify).
+    ASSIGNEES: 'OlegVasilevEs'
+    ISSUE_TITLE: 'npm audit: high or critical vulnerabilities in production dependencies'
 
 jobs:
-  audit:
-    name: Audit production npm dependencies
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
+    audit:
+        name: Audit production npm dependencies
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
 
-      - name: npm audit (production dependencies, high and critical)
-        id: audit
-        run: |
-          set +e
-          npm audit --package-lock-only --omit=dev --audit-level=high > audit.txt 2>&1
-          code=$?
-          set -e
-          cat audit.txt
-          if [ "$code" -eq 0 ]; then
-            echo "result=pass" >> "$GITHUB_OUTPUT"
-          elif grep -q "# npm audit report" audit.txt; then
-            echo "result=vulnerable" >> "$GITHUB_OUTPUT"
-          else
-            # npm itself failed (registry or network problem), not a finding.
-            echo "result=error" >> "$GITHUB_OUTPUT"
-          fi
+            - name: npm audit (production dependencies, high and critical)
+              id: audit
+              run: |
+                  set +e
+                  npm audit --package-lock-only --omit=dev --audit-level=high > audit.txt 2>&1
+                  code=$?
+                  set -e
+                  cat audit.txt
+                  if [ "$code" -eq 0 ]; then
+                    echo "result=pass" >> "$GITHUB_OUTPUT"
+                  elif grep -q "# npm audit report" audit.txt; then
+                    echo "result=vulnerable" >> "$GITHUB_OUTPUT"
+                  else
+                    # npm itself failed (registry or network problem), not a finding.
+                    echo "result=error" >> "$GITHUB_OUTPUT"
+                  fi
 
-      - name: Open or update the tracking issue
-        if: steps.audit.outputs.result == 'vulnerable'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          sha=$(sha256sum audit.txt | cut -c1-16)
-          {
-            echo "The daily npm audit found high or critical vulnerabilities in production dependencies."
-            echo
-            echo '```'
-            cat audit.txt
-            echo '```'
-            echo
-            echo "This issue closes automatically when the audit passes again."
-            echo
-            echo "<!-- audit-sha:$sha -->"
-          } > body.md
+            - name: Open or update the tracking issue
+              if: steps.audit.outputs.result == 'vulnerable'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+                  sha=$(sha256sum audit.txt | cut -c1-16)
+                  {
+                    echo "The daily npm audit found high or critical vulnerabilities in production dependencies."
+                    echo
+                    echo '```'
+                    cat audit.txt
+                    echo '```'
+                    echo
+                    echo "This issue closes automatically when the audit passes again."
+                    echo
+                    echo "<!-- audit-sha:$sha -->"
+                  } > body.md
 
-          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 \
-            --json number,title --jq "map(select(.title == \"$ISSUE_TITLE\")) | .[0].number // empty")
+                  number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 \
+                    --json number,title --jq "map(select(.title == \"$ISSUE_TITLE\")) | .[0].number // empty")
 
-          if [ -z "$number" ]; then
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" \
-              --body-file body.md --assignee "$ASSIGNEES"
-          elif ! gh issue view "$number" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep -q "audit-sha:$sha"; then
-            # Findings changed since the issue was last updated: refresh it and notify.
-            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file body.md
-            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" \
-              --body "The audit findings changed. See the updated report above and the run: $run_url"
-          else
-            echo "Issue #$number already reports these findings; nothing to update."
-          fi
+                  if [ -z "$number" ]; then
+                    gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" \
+                      --body-file body.md --assignee "$ASSIGNEES"
+                  elif ! gh issue view "$number" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep -q "audit-sha:$sha"; then
+                    # Findings changed since the issue was last updated: refresh it and notify.
+                    gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file body.md
+                    gh issue comment "$number" --repo "$GITHUB_REPOSITORY" \
+                      --body "The audit findings changed. See the updated report above and the run: $run_url"
+                  else
+                    echo "Issue #$number already reports these findings; nothing to update."
+                  fi
 
-      - name: Close the tracking issue when the audit passes
-        if: steps.audit.outputs.result == 'pass'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 \
-            --json number,title --jq "map(select(.title == \"$ISSUE_TITLE\")) | .[0].number // empty")
-          if [ -n "$number" ]; then
-            gh issue close "$number" --repo "$GITHUB_REPOSITORY" \
-              --comment "The npm audit passes again: no high or critical vulnerabilities in production dependencies."
-          fi
+            - name: Close the tracking issue when the audit passes
+              if: steps.audit.outputs.result == 'pass'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 \
+                    --json number,title --jq "map(select(.title == \"$ISSUE_TITLE\")) | .[0].number // empty")
+                  if [ -n "$number" ]; then
+                    gh issue close "$number" --repo "$GITHUB_REPOSITORY" \
+                      --comment "The npm audit passes again: no high or critical vulnerabilities in production dependencies."
+                  fi
 
-      - name: Fail the run if the audit did not pass
-        if: steps.audit.outputs.result != 'pass'
-        run: |
-          echo "npm audit result: ${{ steps.audit.outputs.result }}"
-          exit 1
+            - name: Fail the run if the audit did not pass
+              if: steps.audit.outputs.result != 'pass'
+              run: |
+                  echo "npm audit result: ${{ steps.audit.outputs.result }}"
+                  exit 1
